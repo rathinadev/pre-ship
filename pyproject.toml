@@ -1,0 +1,40 @@
+[build-system]
+requires = []
+build-backend = "pre_ship_build"
+backend-path = ["_build"]
+
+[project]
+name = "pre-ship"
+dynamic = ["version"]
+description = "Catch hardcoded emails and URLs at commit, and known vulnerabilities before you push."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Rathinadevan E M" }]
+keywords = ["git-hooks", "pre-commit", "pre-push", "security", "sast", "semgrep", "bandit", "grype"]
+dependencies = []
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+
+[project.urls]
+Homepage = "https://github.com/rathinadev/pre-ship"
+Source = "https://github.com/rathinadev/pre-ship"
+Issues = "https://github.com/rathinadev/pre-ship/issues"
+Changelog = "https://github.com/rathinadev/pre-ship/blob/main/CHANGELOG.md"
+
+[project.scripts]
+pre-ship = "pre_ship.cli:main"
