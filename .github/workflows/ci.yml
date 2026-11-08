@@ -10,8 +10,13 @@ permissions:
 
 jobs:
   build:
-    name: Build, install and smoke-test
-    runs-on: ubuntu-latest
+    name: Install and smoke-test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -19,7 +24,7 @@ jobs:
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
 
       - name: Build the wheel and the sdist
         run: |
@@ -43,6 +48,40 @@ jobs:
           git reset -q && printf 'x = 1\n' > a.py && git add a.py
           pre-ship check
 
+      - name: The pre-commit hook blocks, can be skipped, and fails open
+        run: |
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          cd "$RUNNER_TEMP/repo"
+          pre-ship install-hook --pre-commit
+          printf 'E = "someone@realcorp.io"\n' > b.py && git add b.py
+          if git commit -q -m blocked; then echo "::error::the hook should have blocked the commit"; exit 1; fi
+          PRE_SHIP_SKIP=1 git commit -q -m skipped
+          printf 'F = "other@realcorp.io"\n' > c.py && git add c.py
+          sed -i.bak "s#^PYTHON=.*#PYTHON=/nonexistent/python#" .git/hooks/pre-commit
+          git commit -q -m "fails open"
+
+  scanners:
+    name: Scanners (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Build and install the wheel
+        run: |
+          pip wheel . --no-deps -w dist
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+
       - name: Install the scanners and scan this repository
         env:
           PRE_SHIP_HOME: ${{ runner.temp }}/pre-ship-home
@@ -53,6 +92,7 @@ jobs:
 
       # The pinned scanner packages get the same check pre-ship gives a candidate upgrade.
       - name: Gate on fixable High and Critical advisories in the pinned packages
+        if: runner.os == 'Linux'
         env:
           PRE_SHIP_HOME: ${{ runner.temp }}/pre-ship-home
           GRYPE_CHECK_FOR_APP_UPDATE: "false"
