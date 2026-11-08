@@ -1,0 +1,14 @@
+pre-ship
+Copyright 2026 Rathinadevan E M
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by others:
+
+  packaging (https://github.com/pypa/packaging), version 26.2
+  Copyright (c) Donald Stufft and individual contributors.
+  Used under the Apache License, Version 2.0 or the BSD 2-Clause License.
+  Its licence files are kept in src/pre_ship/_vendor/packaging/.
+
+pre-ship runs, but does not include or redistribute, Semgrep, Bandit and Grype. They are installed
+on the user's machine from their own releases and keep their own licences.
