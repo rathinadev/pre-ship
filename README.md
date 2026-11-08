@@ -1,0 +1,63 @@
+# pre-ship
+
+Catch hardcoded emails and URLs at commit, and known vulnerabilities before you push.
+
+pre-ship is a command-line tool and a pair of git hooks:
+
+- **Pre-commit:** refuses a commit that adds a hardcoded email address or URL, so real addresses,
+  customer data and environment endpoints stay out of your code. It only looks at the lines you add, so it is fast
+  (about a fifth of a second) and old code never blocks you.
+- **Pre-push / scan:** runs [Semgrep](https://semgrep.dev), [Bandit](https://github.com/PyCQA/bandit) and
+  [Grype](https://github.com/anchore/grype) on the whole working tree and groups the findings into a short list of
+  actions, one per rule or package. For a vulnerable dependency it shows the lowest version with no known
+  vulnerability, checked against PyPI, npm, Grype and OSV, and the command to install it.
+
+It runs on your machine. Nothing is uploaded and no account or API key is needed. The scanners are installed on
+the first run from a hash-pinned list, into their own environment.
+
+A problem in pre-ship never blocks a commit or a push: crashes, hangs and a broken install let git carry on, and
+every check can be skipped. See [Skipping and overriding](https://github.com/rathinadev/pre-ship/blob/main/docs/overrides.md).
+
+## Install
+
+```bash
+pipx install pre-ship      # or: pip install pre-ship
+```
+
+Requires Python 3.11 or newer, git, and macOS or Linux (x86-64 or arm64).
+
+## Quick start
+
+```bash
+cd your-repo
+pre-ship                          # scan the repository and show what to fix
+pre-ship show 3                   # action 3 in full, with the commands to apply it
+pre-ship install-hook --pre-commit   # block commits that add a hardcoded email or URL
+pre-ship install-hook                # report on every push
+pre-ship overrides                # the ways to skip checks, and which are in effect here
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `scan [PATH]` | scan this repository, or the one at PATH, and show the actions (the default) |
+| `show N [PATH]` | show one action from the last scan in full, with the commands to apply it |
+| `check [PATH]` | look for hardcoded emails and URLs in the staged changes (or `--all`, `--since REF`) |
+| `overrides [PATH]` | list the ways to skip or override checks and which are in effect here |
+| `install-hook` / `uninstall-hook` `[PATH]` | run pre-ship before every git push, or with `--pre-commit` check every commit; or remove the hook |
+| `setup` | install or repair Semgrep, Bandit and Grype |
+| `upgrade` | check PyPI for a newer release and show how to install it |
+| `version` | show the version, the scanners and the vulnerability database |
+
+## Documentation
+
+- [Using pre-ship](https://github.com/rathinadev/pre-ship/blob/main/docs/usage.md): install, options, hooks, configuration, troubleshooting
+- [Skipping and overriding](https://github.com/rathinadev/pre-ship/blob/main/docs/overrides.md): every way to skip or override a check
+- [JSON output](https://github.com/rathinadev/pre-ship/blob/main/docs/output-schema.md)
+- [Releasing](https://github.com/rathinadev/pre-ship/blob/main/docs/releasing.md) · [Changelog](https://github.com/rathinadev/pre-ship/blob/main/CHANGELOG.md)
+
+## License
+
+Apache-2.0. See [LICENSE](https://github.com/rathinadev/pre-ship/blob/main/LICENSE) and
+[NOTICE](https://github.com/rathinadev/pre-ship/blob/main/NOTICE).
