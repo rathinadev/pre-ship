@@ -1,4 +1,3 @@
-import fcntl
 import hashlib
 import io
 import json
@@ -148,6 +147,7 @@ def _ensure(home, force):
     want = _fingerprint(target)
     if not force and _ready(home, want):
         return False
+    import fcntl
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(home / "setup.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

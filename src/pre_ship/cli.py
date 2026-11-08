@@ -209,6 +209,9 @@ def _lenient_streams():
 
 
 def main(argv=None):
+    if sys.platform not in ("darwin", "linux"):
+        print(f"{PROG}: runs on macOS and Linux; Windows isn't supported yet (this is {sys.platform}).", file=sys.stderr)
+        return 2
     _lenient_streams()
     argv = _with_default_command(sys.argv[1:] if argv is None else list(argv))
     args = build_parser().parse_args(argv)
