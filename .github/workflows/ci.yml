@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, install and smoke-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel and the sdist
+        run: |
+          pip wheel . --no-deps -w dist
+          python -c "import sys; sys.path.insert(0, '_build'); import pre_ship_build; print(pre_ship_build.build_sdist('dist'))"
+
+      - name: Install into a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          "$RUNNER_TEMP/venv/bin/pre-ship" version
+
+      - name: The commit check blocks a hardcoded value and lets a clean change through
+        run: |
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          git init -q "$RUNNER_TEMP/repo" && cd "$RUNNER_TEMP/repo"
+          git config user.name ci && git config user.email ci@example.com
+          git commit -q --allow-empty -m base
+          printf 'E = "someone@realcorp.io"\n' > a.py && git add a.py
+          if pre-ship check; then echo "::error::the check should have failed"; exit 1; fi
+          git reset -q && printf 'x = 1\n' > a.py && git add a.py
+          pre-ship check
+
+      - name: Install the scanners and scan this repository
+        env:
+          PRE_SHIP_HOME: ${{ runner.temp }}/pre-ship-home
+        run: |
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          pre-ship setup
+          pre-ship --quiet
+
+      # The pinned scanner packages get the same check pre-ship gives a candidate upgrade.
+      - name: Gate on fixable High and Critical advisories in the pinned packages
+        env:
+          PRE_SHIP_HOME: ${{ runner.temp }}/pre-ship-home
+          GRYPE_CHECK_FOR_APP_UPDATE: "false"
+          GRYPE_DB_CACHE_DIR: ${{ runner.temp }}/pre-ship-home/grype-db
+        run: |
+          sed -n 's/^\([A-Za-z0-9_.-]*\)==\([^ ;]*\).*/pkg:pypi\/\L\1@\2/p' src/pre_ship/data/scanners.lock > "$RUNNER_TEMP/pins.purls"
+          grype="$PRE_SHIP_HOME/bin/grype"
+          "$grype" db update
+          "$grype" "purl:$RUNNER_TEMP/pins.purls" --only-fixed --fail-on high
