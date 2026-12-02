@@ -1,6 +1,33 @@
 # pre-ship
 
-Catch hardcoded emails and URLs at commit, and known vulnerabilities before you push.
+Stop hardcoded emails, URLs and known vulnerabilities before they ship. One tool for the commit and the push,
+running Semgrep, Bandit and Grype and giving you one short list of what to fix.
+
+```text
+$ pre-ship
+pre-ship 0.1.0   myapp · main · 96be12e
+  semgrep   1.179.0   ok     7s     1 findings
+  bandit    1.9.4     ok     0s     3 findings
+  grype     0.119.0   ok     3s     5 findings
+  hardcoded built-in  ok     0s     0 findings
+
+2 actions to fix (6 findings):  1 High · 1 Medium
+
+  #  SEVERITY  WHAT TO DO                                 WHERE
+  1  HIGH      Upgrade requests to 2.33.0                 requirements.txt
+              5 vulnerabilities: GHSA-x84v-xcm2-53pg, GHSA-j8r2-6x86-q33q +3 more · verified
+  2  MEDIUM    Detected MD5 hash algorithm which is ...   app.py:2
+              insecure-hash-algorithm-md5 · CWE-327
+```
+
+**Why pre-ship**
+
+- **One list, not three reports.** Findings from every scanner are grouped into actions, one per rule or package.
+- **A fix you can paste.** For a vulnerable dependency it shows the lowest version with no known vulnerability,
+  checked against PyPI, npm, Grype and OSV, and the install command for pip, uv, poetry, npm, pnpm or yarn.
+- **Checks what scanners don't.** Hardcoded emails and URLs (real addresses, customer data, environment
+  endpoints) are checked on the lines you add, in about a fifth of a second.
+- **Never in your way.** A crash, hang or broken install lets git carry on, and every check can be skipped.
 
 pre-ship is a command-line tool and a pair of git hooks:
 
